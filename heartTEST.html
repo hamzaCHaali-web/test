@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glowing Heart Animation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #08020a;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="heartCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('heartCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+});
+
+// Parametric Heart Formula
+function getHeartPosition(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+  return { x, y };
+}
+
+// Particle Class
+class Particle {
+  constructor(x, y) {
+    this.baseX = x;
+    this.baseY = y;
+    this.x = x;
+    this.y = y;
+    this.vx = (Math.random() - 0.5) * 0.8;
+    this.vy = (Math.random() - 0.5) * 0.8;
+    this.size = Math.random() * 2 + 1;
+    this.alpha = Math.random() * 0.7 + 0.3;
+    this.color = `hsl(${330 + Math.random() * 30}, 100%, ${60 + Math.random() * 20}%)`;
+  }
+
+  update(scale, pulseOffset) {
+    // Apply heart scale and heartbeat pulse dynamics
+    const targetX = width / 2 + (this.baseX * scale) * pulseOffset;
+    const targetY = height / 2 + (this.baseY * scale) * pulseOffset;
+
+    this.x += (targetX - this.x) * 0.1 + this.vx;
+    this.y += (targetY - this.y) * 0.1 + this.vy;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Generate Heart Base Points
+const particles = [];
+const particleCount = 400;
+
+for (let i = 0; i < particleCount; i++) {
+  const t = Math.PI * 2 * (i / particleCount);
+  const pos = getHeartPosition(t);
+  
+  // Add slight random offset to create volume
+  const offsetX = (Math.random() - 0.5) * 1.5;
+  const offsetY = (Math.random() - 0.5) * 1.5;
+  
+  particles.push(new Particle(pos.x + offsetX, pos.y + offsetY));
+}
+
+let time = 0;
+
+// Main Animation Loop
+function animate() {
+  ctx.fillStyle = 'rgba(8, 2, 10, 0.2)'; // Smooth motion trail
+  ctx.fillRect(0, 0, width, height);
+
+  time += 0.04;
+  
+  // "Lub-dub" heartbeat pulse math curve
+  const pulse = 1 + 0.12 * Math.sin(time * 3) * Math.pow(Math.cos(time * 1.5), 2);
+  const scale = Math.min(width, height) / 40;
+
+  particles.forEach(p => {
+    p.update(scale, pulse);
+    p.draw();
+  });
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
